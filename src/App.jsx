@@ -7,8 +7,14 @@ import WishlistDetails from './views/WishlistDetails';
 import { useTheme } from './useTheme';
 import './App.css';
 
+const THEME_LABEL = {
+  light: 'Светлая',
+  dark: 'Тёмная',
+  witcher: 'Ведьмачья',
+};
+
 function App() {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, cycleTheme } = useTheme();
 
   return (
     <div className="app">
@@ -17,8 +23,13 @@ function App() {
           <h1 className="app-title">Game Store</h1>
           <p className="app-subtitle">Каталог игр и управление товарами</p>
         </div>
-        <button type="button" className="theme-toggle" onClick={toggleTheme}>
-          {theme === 'dark' ? 'Светлая' : 'Тёмная'}
+        <button
+          type="button"
+          className="theme-toggle"
+          onClick={cycleTheme}
+          title="Переключить тему"
+        >
+          {THEME_LABEL[theme] ?? theme}
         </button>
       </header>
 
@@ -31,7 +42,7 @@ function App() {
       <Routes>
         <Route path="/" element={<GameList />} />
         <Route path="/add" element={<GameForm />} />
-        <Route path="/edit/:id" element={<GameForm />} />  
+        <Route path="/edit/:id" element={<GameForm />} />
         <Route path="/wishlists" element={<WishlistList />} />
         <Route path="/add-wishlist" element={<WishlistForm />} />
         <Route path="/wishlists/:id" element={<WishlistDetails />} />
