@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import GameAPI, { CURRENCY } from '../service';
 import {
   setSearch,
@@ -15,7 +15,8 @@ function GameList() {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const dispatch = useDispatch();
+    const dispatch = useDispatch();
+  const navigate = useNavigate();
   const filters = useSelector((state) => state.filters);
 
   useEffect(() => {
@@ -144,7 +145,12 @@ function GameList() {
         </thead>
         <tbody>
           {visibleGames.map((game) => (
-            <tr key={game.id}>
+            <tr
+              key={game.id}
+              className="row-clickable"
+              onClick={() => navigate(`/games/${game.id}`)}
+              style={{ cursor: 'pointer' }}
+            >
               <td>{game.id}</td>
               <td>{game.title}</td>
               <td>{game.platform}</td>
@@ -174,13 +180,17 @@ function GameList() {
                     to={`/edit/${game.id}`}
                     className="btn"
                     style={{ textDecoration: 'none' }}
+                    onClick={(e) => e.stopPropagation()}
                   >
                     Изменить
                   </NavLink>
                   <button
                     type="button"
                     className="btn danger"
-                    onClick={() => handleDelete(game.id, game.title)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(game.id, game.title);
+                    }}
                   >
                     Удалить
                   </button>

@@ -11,3 +11,9 @@ export const selectGamesInWishlist = (state, wishlistId) =>
   state.wishlistItems.items
     .filter((item) => item.wishlistId === wishlistId)
     .map((item) => item.gameId);
+
+export const selectAuthUser = (state) => state.auth.user;
+
+export const selectAuthError = (state) => state.auth.error;
+
+export const selectIsAuthenticated = (state) => Boolean(state.auth.user);
