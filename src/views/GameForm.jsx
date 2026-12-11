@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import GameAPI, { CURRENCY } from '../service';
+import { validateGame, hasErrors, TITLE_MAX, PRICE_MAX } from './validation';
 
 function GameForm() {
   const { id } = useParams();
@@ -11,6 +12,10 @@ function GameForm() {
   const [price, setPrice] = useState('');
   const [status, setStatus] = useState('Доступна');
   const [controller, setController] = useState(false);
+
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+  const [submitted, setSubmitted] = useState(false);
 
   const titleInputRef = useRef(null);
   const navigate = useNavigate();
@@ -29,9 +34,28 @@ function GameForm() {
     titleInputRef.current?.focus();
   }, [id, isEdit]);
 
+  // пересчитываем ошибки при изменении полей
+  useEffect(() => {
+    setErrors(validateGame({ title, price }));
+  }, [title, price]);
+
+  const showError = (field) => (submitted || touched[field]) && errors[field];
+
+  const markTouched = (field) =>
+    setTouched((prev) => ({ ...prev, [field]: true }));
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !price) return;
+    setSubmitted(true);
+
+    const nextErrors = validateGame({ title, price });
+    setErrors(nextErrors);
+    setTouched({ title: true, price: true });
+
+    if (hasErrors(nextErrors)) {
+      if (nextErrors.title) titleInputRef.current?.focus();
+      return;
+    }
 
     const payload = {
       title: title.trim(),
@@ -53,15 +77,25 @@ function GameForm() {
   return (
     <div className="view">
       <h1>{isEdit ? 'Редактировать игру' : 'Новая игра'}</h1>
-      <form className="form" onSubmit={handleSubmit}>
+      <form className="form" onSubmit={handleSubmit} noValidate>
         <label>
           Название
           <input
             ref={titleInputRef}
             type="text"
             value={title}
+            maxLength={TITLE_MAX + 20}
             onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => markTouched('title')}
+            aria-invalid={Boolean(showError('title'))}
+            aria-describedby={showError('title') ? 'title-error' : undefined}
+            className={showError('title') ? 'input-invalid' : undefined}
           />
+          {showError('title') && (
+            <span id="title-error" className="field-error" role="alert">
+              {errors.title}
+            </span>
+          )}
         </label>
 
         <label>
@@ -79,10 +113,20 @@ function GameForm() {
           <input
             type="number"
             min="0"
+            max={PRICE_MAX}
             step="0.01"
             value={price}
             onChange={(e) => setPrice(e.target.value)}
+            onBlur={() => markTouched('price')}
+            aria-invalid={Boolean(showError('price'))}
+            aria-describedby={showError('price') ? 'price-error' : undefined}
+            className={showError('price') ? 'input-invalid' : undefined}
           />
+          {showError('price') && (
+            <span id="price-error" className="field-error" role="alert">
+              {errors.price}
+            </span>
+          )}
         </label>
 
         <label>
