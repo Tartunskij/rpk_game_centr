@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { NavLink, useNavigate } from 'react-router-dom';
-import GameAPI, { CURRENCY } from '../service';
+import { selectAllGames, selectFilters } from '../../game.centr/selectors';
+import { removeGame } from '../../features/games/gamesSlice';
 import {
   setSearch,
   setPlatform,
@@ -9,62 +10,47 @@ import {
   toggleSortDir,
   toggleControllerFilter,
   resetFilters,
-} from '../game.centr/filtersSlice';
+} from '../../features/filters/filtersSlice';
+import { ConfirmModal } from '../common/Modal/Modal';
+import GameAPI, { CURRENCY } from '../../service';
 
 function GameList() {
-  const [games, setGames] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-    const dispatch = useDispatch();
+  const games = useSelector(selectAllGames);
+  const filters = useSelector(selectFilters);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
-  const filters = useSelector((state) => state.filters);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      setLoading(true);
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      if (!cancelled) {
-        setGames(GameAPI.all());
-        setLoading(false);
-      }
-    };
-
-    load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handleDelete = (id, title) => {
-    const ok = window.confirm(`Удалить игру «${title}»?`);
-    if (ok) {
-      setGames(GameAPI.delete(id));
-    }
-  };
+  
+  const [deleteId, setDeleteId] = useState(null);
+  const [deleteTitle, setDeleteTitle] = useState('');
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const visibleGames = games
-    .filter((g) =>
-      g.title.toLowerCase().includes(filters.search.toLowerCase())
-    )
+    .filter((g) => g.title.toLowerCase().includes(filters.search.toLowerCase()))
     .filter((g) => filters.platform === 'all' || g.platform === filters.platform)
     .filter((g) => !filters.onlyWithController || g.controller)
     .sort((a, b) => {
       const dir = filters.sortDir === 'asc' ? 1 : -1;
       if (filters.sortBy === 'price') return (a.price - b.price) * dir;
-      if (filters.sortBy === 'title')
-        return a.title.localeCompare(b.title) * dir;
+      if (filters.sortBy === 'title') return a.title.localeCompare(b.title) * dir;
       return (a.id - b.id) * dir;
     });
 
-  if (loading) {
-    return (
-      <div className="view">
-        <p className="loading">Загрузка каталога…</p>
-      </div>
-    );
+  const handleDeleteClick = (id, title) => {
+    setDeleteId(id);
+    setDeleteTitle(title);
+    setShowConfirm(true);
+  };
+
+  const confirmDelete = () => {
+    if (deleteId) {
+      dispatch(removeGame(deleteId));
+    }
+  };
+
+  function statusKey(status) {
+    if (status === 'Доступна') return 'available';
+    if (status === 'Скоро') return 'soon';
+    return 'unknown';
   }
 
   return (
@@ -81,7 +67,6 @@ function GameList() {
           value={filters.search}
           onChange={(e) => dispatch(setSearch(e.target.value))}
         />
-
         <select
           className="filters__select"
           value={filters.platform}
@@ -93,7 +78,6 @@ function GameList() {
           <option value="Xbox">Xbox</option>
           <option value="Switch">Switch</option>
         </select>
-
         <select
           className="filters__select"
           value={filters.sortBy}
@@ -103,7 +87,6 @@ function GameList() {
           <option value="title">Сортировка: Название</option>
           <option value="price">Сортировка: Цена</option>
         </select>
-
         <button
           type="button"
           className="btn"
@@ -112,7 +95,6 @@ function GameList() {
         >
           {filters.sortDir === 'asc' ? '↑ По возрастанию' : '↓ По убыванию'}
         </button>
-
         <label className="filters__checkbox">
           <input
             type="checkbox"
@@ -121,7 +103,6 @@ function GameList() {
           />
           Контроллер
         </label>
-
         <button
           type="button"
           className="btn"
@@ -189,7 +170,7 @@ function GameList() {
                     className="btn danger"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleDelete(game.id, game.title);
+                      handleDeleteClick(game.id, game.title);
                     }}
                   >
                     Удалить
@@ -207,14 +188,16 @@ function GameList() {
           )}
         </tbody>
       </table>
+
+      <ConfirmModal
+        isOpen={showConfirm}
+        onClose={() => setShowConfirm(false)}
+        onConfirm={confirmDelete}
+        title="Удаление игры"
+        message={`Удалить игру «${deleteTitle}»?`}
+      />
     </div>
   );
-}
-
-function statusKey(status) {
-  if (status === 'Доступна') return 'available';
-  if (status === 'Скоро') return 'soon';
-  return 'unknown';
 }
 
 export default GameList;

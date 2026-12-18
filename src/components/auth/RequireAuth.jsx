@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 import { Navigate, useLocation } from 'react-router-dom';
-import { selectIsAuthenticated } from '../game.centr/selectors';
+import { selectIsAuthenticated } from '../../game.centr/selectors';
 
 function RequireAuth({ children }) {
   const isAuth = useSelector(selectIsAuthenticated);

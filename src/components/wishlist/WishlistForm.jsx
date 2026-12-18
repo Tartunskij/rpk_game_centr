@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { addWishlist } from '../game.centr/wishlistsSlice';
+import { addWishlist } from '../../features/wishlist/wishlistsSlice';
 
 function WishlistForm() {
   const [title, setTitle] = useState('');

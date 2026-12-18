@@ -1,9 +1,14 @@
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useState } from 'react';
-import GameAPI, { CURRENCY } from '../service';
-import { selectWishlists, selectIsAuthenticated } from '../game.centr/selectors';
-import { addGameToWishlist, removeGameFromWishlist } from '../game.centr/wishlistItemsSlice';
+import GameAPI, { CURRENCY } from '../../service';
+import { 
+  selectWishlists, 
+  selectIsAuthenticated,
+  selectCartItems 
+} from '../../game.centr/selectors';
+import { addGameToWishlist, removeGameFromWishlist } from '../../features/wishlist/wishlistItemsSlice';
+import { addToCart, removeFromCart } from '../../features/cart/cartSlice';
 
 const COVER_COLORS = [
   { bg: 'rgba(170, 59, 255, 0.14)', fg: '#aa3bff', bd: 'rgba(170, 59, 255, 0.35)' },
@@ -19,6 +24,7 @@ function hashString(str) {
   for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
   return h;
 }
+
 const coverColor = (title) => COVER_COLORS[hashString(title) % COVER_COLORS.length];
 const initials = (title) => {
   const w = title.trim().split(/\s+/).filter(Boolean);
@@ -31,12 +37,14 @@ function GameDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  
   const gameId = Number(id);
   const game = GameAPI.get(gameId);
-
   const isAuth = useSelector(selectIsAuthenticated);
   const wishlists = useSelector(selectWishlists);
   const wishlistItems = useSelector((state) => state.wishlistItems.items);
+  const cartItems = useSelector(selectCartItems);
+  
   const [selectedList, setSelectedList] = useState(wishlists[0]?.id ?? '');
 
   if (!game) {
@@ -52,12 +60,22 @@ function GameDetails() {
   const inList = wishlistItems.some(
     (i) => i.wishlistId === Number(selectedList) && i.gameId === gameId
   );
+  
+  const inCart = cartItems.some((item) => item.id === gameId);
 
   const toggleWishlist = () => {
     if (!selectedList) return;
     const payload = { wishlistId: Number(selectedList), gameId };
     if (inList) dispatch(removeGameFromWishlist(payload));
     else dispatch(addGameToWishlist(payload));
+  };
+
+  const toggleCart = () => {
+    if (inCart) {
+      dispatch(removeFromCart(gameId));
+    } else {
+      dispatch(addToCart({ id: gameId, title: game.title, price: game.price }));
+    }
   };
 
   return (
@@ -74,7 +92,7 @@ function GameDetails() {
         >
           {initials(game.title)}
         </div>
-
+        
         <div className="game-details__body">
           <h1>{game.title}</h1>
           <p className="game-details__meta">
@@ -85,8 +103,17 @@ function GameDetails() {
             {game.controller && <span> · Контроллер</span>}
           </p>
           <p className="game-details__price">{CURRENCY}{game.price.toFixed(2)}</p>
-
+          
           <div className="game-details__actions">
+            {/* Кнопка корзины */}
+            <button
+              type="button"
+              className={inCart ? 'btn danger' : 'btn primary'}
+              onClick={toggleCart}
+            >
+              {inCart ? 'Убрать из корзины' : 'В корзину'}
+            </button>
+            
             {isAuth ? (
               <>
                 {wishlists.length > 0 && (

@@ -1,8 +1,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { selectWishlistById, selectGamesInWishlist } from '../game.centr/selectors';
-import { addGameToWishlist, removeGameFromWishlist } from '../game.centr/wishlistItemsSlice';
-import GameAPI, { CURRENCY } from '../service';
+import { selectWishlistById, selectGamesInWishlist } from '../../game.centr/selectors';
+import { addGameToWishlist, removeGameFromWishlist } from '../../features/wishlist/wishlistItemsSlice';
+import GameAPI, { CURRENCY } from '../../service';
 
 function WishlistDetails() {
   const { id } = useParams();

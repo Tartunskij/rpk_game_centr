@@ -1,57 +1,56 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import GameAPI, { CURRENCY } from '../service';
+import { useSelector, useDispatch } from 'react-redux';
+import { selectGameById } from '../../game.centr/selectors';
+import { addGame, updateGame } from '../../features/games/gamesSlice';
 import { validateGame, hasErrors, TITLE_MAX, PRICE_MAX } from './validation';
+import GameAPI, { CURRENCY } from '../../service';
 
 function GameForm() {
   const { id } = useParams();
   const isEdit = Boolean(id);
-
+  const game = useSelector((state) => selectGameById(state, id));
+  const dispatch = useDispatch();
+  
   const [title, setTitle] = useState('');
   const [platform, setPlatform] = useState('PC');
   const [price, setPrice] = useState('');
   const [status, setStatus] = useState('Доступна');
   const [controller, setController] = useState(false);
-
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
-
+  
   const titleInputRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isEdit) {
-      const game = GameAPI.get(Number(id));
-      if (game) {
-        setTitle(game.title);
-        setPlatform(game.platform);
-        setPrice(String(game.price));
-        setStatus(game.status);
-        setController(game.controller);
-      }
+    if (isEdit && game) {
+      setTitle(game.title);
+      setPlatform(game.platform);
+      setPrice(String(game.price));
+      setStatus(game.status);
+      setController(game.controller);
     }
     titleInputRef.current?.focus();
-  }, [id, isEdit]);
+  }, [id, isEdit, game]);
 
-  // пересчитываем ошибки при изменении полей
   useEffect(() => {
     setErrors(validateGame({ title, price }));
   }, [title, price]);
 
   const showError = (field) => (submitted || touched[field]) && errors[field];
-
   const markTouched = (field) =>
     setTouched((prev) => ({ ...prev, [field]: true }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setSubmitted(true);
-
+    
     const nextErrors = validateGame({ title, price });
     setErrors(nextErrors);
     setTouched({ title: true, price: true });
-
+    
     if (hasErrors(nextErrors)) {
       if (nextErrors.title) titleInputRef.current?.focus();
       return;
@@ -66,17 +65,18 @@ function GameForm() {
     };
 
     if (isEdit) {
-      GameAPI.update({ ...payload, id: Number(id) });
+      dispatch(updateGame({ ...payload, id: Number(id) }));
     } else {
-      GameAPI.add(payload);
+      dispatch(addGame(payload));
     }
-
+    
     navigate('/');
   };
 
   return (
     <div className="view">
       <h1>{isEdit ? 'Редактировать игру' : 'Новая игра'}</h1>
+      
       <form className="form" onSubmit={handleSubmit} noValidate>
         <label>
           Название

@@ -4,10 +4,10 @@ import { useMemo, useState } from 'react';
 import {
   selectWishlists,
   selectWishlistItems,
-} from '../game.centr/selectors';
-import { removeWishlist } from '../game.centr/wishlistsSlice';
-import { removeAllGamesFromWishlist } from '../game.centr/wishlistItemsSlice';
-import GameAPI from '../service';
+} from '../../game.centr/selectors';
+import { removeWishlist } from '../../game.centr/wishlistsSlice';
+import { removeAllGamesFromWishlist } from '../../features/wishlist/wishlistItemsSlice';
+import GameAPI from '../../service';
 
 const COVER_COLORS = [
   { bg: 'rgba(170, 59, 255, 0.14)', fg: '#aa3bff', bd: 'rgba(170, 59, 255, 0.35)' },
